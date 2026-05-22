@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz Challenge App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 20px; }
+    #app { width: 100%; max-width: 620px; background: #fff; border-radius: 16px; padding: 28px; box-shadow: 0 4px 24px rgba(0,0,0,0.10); margin-top: 10px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    h1 { font-size: 26px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+    h2 { font-size: 20px; font-weight: 700; color: #1a1a2e; margin-bottom: 16px; }
+    p { font-size: 15px; color: #555; line-height: 1.6; }
+    .subtitle { font-size: 15px; color: #666; margin-bottom: 24px; }
+    .btn { display: inline-flex; align-items: center; gap: 7px; padding: 11px 22px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #534AB7; color: #fff; }
+    .btn-primary:hover { background: #3C3489; }
+    .btn-secondary { background: #f0f2f5; color: #333; }
+    .btn-secondary:hover { background: #e2e5ec; }
+    .btn-danger { background: #e24b4a; color: #fff; }
+    .btn-danger:hover { background: #c03939; }
+    .btn-outline { background: transparent; color: #534AB7; border: 2px solid #534AB7; }
+    .btn-outline:hover { background: #EEEDFE; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    .input-label { font-size: 13px; font-weight: 600; color: #444; display: block; margin-bottom: 6px; margin-top: 16px; }
+    .text-input { width: 100%; padding: 11px 14px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 15px; color: #222; background: #fafafa; }
+    .text-input:focus { outline: none; border-color: #534AB7; background: #fff; }
+    .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+    .cat-btn { padding: 14px 10px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #fafafa; color: #333; font-size: 14px; font-weight: 500; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .cat-btn .icon { font-size: 22px; display: block; margin-bottom: 5px; }
+    .cat-btn:hover { background: #f0effe; border-color: #534AB7; }
+    .cat-btn.selected { background: #EEEDFE; border-color: #534AB7; color: #3C3489; font-weight: 700; }
+    .diff-row { display: flex; gap: 8px; margin-top: 6px; }
+    .diff-btn { flex: 1; padding: 10px 6px; border: 1.5px solid #e0e0e0; border-radius: 10px; background: #fafafa; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+    .diff-btn:hover { background: #f0f0f0; }
+    .diff-btn.easy.selected { background: #EAF3DE; border-color: #3B6D11; color: #27500A; font-weight: 700; }
+    .diff-btn.medium.selected { background: #FAEEDA; border-color: #854F0B; color: #633806; font-weight: 700; }
+    .diff-btn.hard.selected { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; font-weight: 700; }
+    .info-strip { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .info-chip { display: flex; align-items: center; gap: 6px; background: #f7f8ff; border: 1px solid #e8e8f0; border-radius: 20px; padding: 6px 14px; font-size: 13px; color: #555; }
+    hr { border: none; border-top: 1.5px solid #f0f0f0; margin: 20px 0; }
+    .timer-wrap { background: #f0f2f5; border-radius: 6px; height: 8px; margin-bottom: 18px; overflow: hidden; }
+    #timer-bar { height: 8px; border-radius: 6px; background: #534AB7; transition: width 1s linear, background 0.5s; }
+    .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; color: #666; }
+    #timer-display { font-weight: 700; font-size: 16px; color: #534AB7; }
+    .dots { display: flex; gap: 5px; margin-bottom: 18px; flex-wrap: wrap; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #e0e0e0; border: 1.5px solid #ccc; }
+    .dot.correct { background: #639922; border-color: #3B6D11; }
+    .dot.wrong { background: #E24B4A; border-color: #A32D2D; }
+    .dot.current { background: #534AB7; border-color: #3C3489; }
+    .q-card { background: #f7f8ff; border: 1.5px solid #e0e0f0; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+    #q-category-label { font-size: 12px; font-weight: 600; color: #7a7ac2; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    #q-text { font-size: 17px; font-weight: 600; color: #1a1a2e; line-height: 1.5; }
+    .option-btn { width: 100%; text-align: left; padding: 14px 18px; margin-bottom: 10px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #fff; color: #222; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+    .option-btn:hover:not(:disabled) { background: #f0effe; border-color: #534AB7; }
+    .option-btn.correct { background: #EAF3DE; border-color: #3B6D11; color: #27500A; font-weight: 700; }
+    .option-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; }
+    .option-btn:disabled { cursor: default; }
+    .quiz-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    #live-score-label { font-size: 14px; color: #555; }
+    #live-score-label span { font-weight: 700; color: #534AB7; font-size: 16px; }
+    .result-score { text-align: center; background: linear-gradient(135deg, #EEEDFE 0%, #f0effe 100%); border-radius: 16px; padding: 28px 20px 22px; margin-bottom: 20px; }
+    .score-num { font-size: 52px; font-weight: 800; color: #534AB7; }
+    .score-label { font-size: 16px; color: #666; margin-top: 4px; }
+    .perf-badge { display: inline-block; padding: 6px 18px; border-radius: 20px; font-size: 14px; font-weight: 700; margin-top: 12px; }
+    .badge-perfect { background: #534AB7; color: #fff; }
+    .badge-excellent { background: #EAF3DE; color: #27500A; }
+    .badge-good { background: #FAEEDA; color: #633806; }
+    .badge-practice { background: #FCEBEB; color: #791F1F; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .stat-card { background: #f7f8ff; border-radius: 12px; padding: 14px 10px; text-align: center; }
+    .stat-val { font-size: 24px; font-weight: 700; color: #1a1a2e; }
+    .stat-lbl { font-size: 12px; color: #888; margin-top: 3px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .lb-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-btn { padding: 6px 14px; border: 1.5px solid #e0e0e0; border-radius: 20px; background: #fafafa; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+    .filter-btn:hover { background: #f0effe; }
+    .filter-btn.active { background: #EEEDFE; border-color: #534AB7; color: #3C3489; font-weight: 700; }
+    .lb-table { width: 100%; border-collapse: collapse; }
+    .lb-table th { font-size: 12px; font-weight: 600; color: #999; text-align: left; padding: 0 0 10px 0; border-bottom: 1.5px solid #eee; text-transform: uppercase; letter-spacing: 0.05em; }
+    .lb-table td { padding: 12px 0; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .lb-table tr:last-child td { border-bottom: none; }
+    .rank-num { font-weight: 700; color: #888; text-align: center; }
+    .rank-medal { font-size: 18px; text-align: center; }
+    .lb-name { font-weight: 600; color: #1a1a2e; }
+    .lb-meta { font-size: 12px; color: #aaa; margin-top: 2px; }
+    .lb-pts { font-weight: 700; color: #534AB7; font-size: 16px; text-align: right; }
+    .lb-correct { font-size: 12px; color: #888; text-align: right; margin-top: 2px; }
+    .empty-lb { text-align: center; color: #aaa; font-size: 15px; padding: 32px 0; }
+    .empty-lb .big { font-size: 40px; display: block; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <h1>&#x1F9E0; Quiz Challenge</h1>
+    <p class="subtitle">Test your knowledge, beat the timer, top the leaderboard!</p>
+    <label class="input-label">Your name</label>
+    <input class="text-input" id="player-name" placeholder="Enter your name..." maxlength="20"/>
+    <label class="input-label">Choose a category</label>
+    <div class="cats">
+      <button class="cat-btn selected" data-cat="general" onclick="selectCat(this)"><span class="icon">&#x1F310;</span>General Knowledge</button>
+      <button class="cat-btn" data-cat="science" onclick="selectCat(this)"><span class="icon">&#x1F52C;</span>Science</button>
+      <button class="cat-btn" data-cat="history" onclick="selectCat(this)"><span class="icon">&#x1F4DA;</span>History</button>
+      <button class="cat-btn" data-cat="tech" onclick="selectCat(this)"><span class="icon">&#x1F4BB;</span>Technology</button>
+      <button class="cat-btn" data-cat="maths" onclick="selectCat(this)"><span class="icon">&#x2795;</span>Mathematics</button>
+    </div>
+    <label class="input-label">Difficulty</label>
+    <div class="diff-row">
+      <button class="diff-btn easy selected" data-diff="easy" onclick="selectDiff(this)">&#x1F7E2; Easy</button>
+      <button class="diff-btn medium" data-diff="medium" onclick="selectDiff(this)">&#x1F7E1; Medium</button>
+      <button class="diff-btn hard" data-diff="hard" onclick="selectDiff(this)">&#x1F534; Hard</button>
+    </div>
+    <div class="info-strip">
+      <div class="info-chip">&#x2753; 10 questions</div>
+      <div class="info-chip">&#x23F1;&#xFE0F; Timed rounds</div>
+      <div class="info-chip">&#x1F3C6; Leaderboard</div>
+    </div>
+    <hr/>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startQuiz()">&#x25B6;&#xFE0F; Start Quiz</button>
+      <button class="btn btn-outline" onclick="showLeaderboard()">&#x1F3C6; Leaderboard</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" class="screen">
+    <div class="meta-row">
+      <span id="q-counter">Question 1 / 10</span>
+      <span id="timer-display">&#x23F1; <span id="timer-num">15</span>s</span>
+    </div>
+    <div class="timer-wrap"><div id="timer-bar"></div></div>
+    <div class="dots" id="progress-dots"></div>
+    <div class="q-card">
+      <div id="q-category-label"></div>
+      <div id="q-text"></div>
+    </div>
+    <div id="options"></div>
+    <div class="quiz-footer">
+      <div id="live-score-label">Score: <span id="live-score">0</span></div>
+      <button class="btn btn-danger" onclick="quitQuiz()" style="padding:8px 16px;font-size:13px;">&#x274C; Quit</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-result" class="screen">
+    <h2>&#x1F389; Quiz Complete!</h2>
+    <div class="result-score">
+      <div class="score-num" id="final-score">0</div>
+      <div class="score-label" id="final-sub">points</div>
+      <div id="perf-badge"></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="res-correct" style="color:#3B6D11">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-wrong" style="color:#A32D2D">0</div><div class="stat-lbl">Wrong</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-time">0s</div><div class="stat-lbl">Avg Time</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startQuiz()">&#x1F504; Play Again</button>
+      <button class="btn btn-outline" onclick="showLeaderboard()">&#x1F3C6; Leaderboard</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-home')">&#x1F3E0; Home</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="screen-leaderboard" class="screen">
+    <div class="lb-header">
+      <h2 style="margin:0">&#x1F3C6; Leaderboard</h2>
+      <button class="btn btn-secondary" onclick="showScreen('screen-home')" style="padding:8px 14px;font-size:13px;">&#x2190; Back</button>
+    </div>
+    <div class="lb-filters">
+      <button class="filter-btn active" data-f="all" onclick="filterLB(this)">All</button>
+      <button class="filter-btn" data-f="general" onclick="filterLB(this)">General</button>
+      <button class="filter-btn" data-f="science" onclick="filterLB(this)">Science</button>
+      <button class="filter-btn" data-f="history" onclick="filterLB(this)">History</button>
+      <button class="filter-btn" data-f="tech" onclick="filterLB(this)">Technology</button>
+      <button class="filter-btn" data-f="maths" onclick="filterLB(this)">Maths</button>
+    </div>
+    <div id="lb-content"></div>
+    <hr/>
+    <button class="btn btn-danger" onclick="clearLB()" style="font-size:13px;padding:8px 16px;">&#x1F5D1; Clear All Scores</button>
+  </div>
+
+</div>
+<script>
+const Q = {
+  general:{
+    easy:[
+      {q:"What is the capital of France?",o:["Berlin","Madrid","Paris","Rome"],a:2},
+      {q:"How many days are in a leap year?",o:["364","365","366","367"],a:2},
+      {q:"Which planet is known as the Red Planet?",o:["Venus","Mars","Jupiter","Saturn"],a:1},
+      {q:"What is the largest ocean on Earth?",o:["Atlantic","Indian","Arctic","Pacific"],a:3},
+      {q:"How many sides does a hexagon have?",o:["5","6","7","8"],a:1},
+      {q:"What color is a ruby?",o:["Blue","Green","Red","Yellow"],a:2},
+      {q:"Which country has the largest population?",o:["USA","India","Brazil","China"],a:3},
+      {q:"What is the boiling point of water in Celsius?",o:["90","95","100","105"],a:2},
+      {q:"How many continents are there?",o:["5","6","7","8"],a:2},
+      {q:"Who wrote Romeo and Juliet?",o:["Dickens","Shakespeare","Austen","Tolstoy"],a:1}
+    ],
+    medium:[
+      {q:"What is the currency of Japan?",o:["Yuan","Won","Yen","Baht"],a:2},
+      {q:"Which element has the chemical symbol Au?",o:["Silver","Gold","Aluminum","Argon"],a:1},
+      {q:"In which year did World War II end?",o:["1943","1944","1945","1946"],a:2},
+      {q:"What is the smallest country in the world?",o:["Monaco","San Marino","Vatican City","Liechtenstein"],a:2},
+      {q:"Which planet has the most moons?",o:["Jupiter","Uranus","Saturn","Neptune"],a:2},
+      {q:"Who painted the Sistine Chapel ceiling?",o:["Da Vinci","Raphael","Michelangelo","Botticelli"],a:2},
+      {q:"What is the longest river in the world?",o:["Amazon","Nile","Yangtze","Mississippi"],a:1},
+      {q:"How many bones are in the adult human body?",o:["196","206","216","226"],a:1},
+      {q:"What gas do plants absorb from the atmosphere?",o:["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"],a:2},
+      {q:"What is the speed of light approximately in km/s?",o:["200,000","300,000","400,000","150,000"],a:1}
+    ],
+    hard:[
+      {q:"What is the rarest blood type?",o:["AB-","O-","B-","A-"],a:0},
+      {q:"Which country has the most natural lakes?",o:["Russia","USA","Brazil","Canada"],a:3},
+      {q:"What is the hardest natural substance?",o:["Quartz","Diamond","Topaz","Corundum"],a:1},
+      {q:"In what year was the Eiffel Tower completed?",o:["1887","1889","1891","1893"],a:1},
+      {q:"Which language has the most native speakers?",o:["English","Spanish","Hindi","Mandarin"],a:3},
+      {q:"What is the atomic number of Carbon?",o:["4","6","8","12"],a:1},
+      {q:"Who discovered penicillin?",o:["Pasteur","Fleming","Jenner","Lister"],a:1},
+      {q:"What is the largest desert in the world?",o:["Sahara","Arabian","Antarctic","Gobi"],a:2},
+      {q:"How many chambers does the human heart have?",o:["2","3","4","5"],a:2},
+      {q:"Which element is liquid at room temperature besides mercury?",o:["Bromine","Gallium","Cesium","Francium"],a:0}
+    ]
+  },
+  science:{
+    easy:[
+      {q:"What force keeps us on Earth?",o:["Magnetism","Friction","Gravity","Tension"],a:2},
+      {q:"What is H2O commonly known as?",o:["Salt","Water","Acid","Sugar"],a:1},
+      {q:"What is the powerhouse of the cell?",o:["Nucleus","Ribosome","Mitochondria","Golgi body"],a:2},
+      {q:"What planet is closest to the Sun?",o:["Venus","Earth","Mercury","Mars"],a:2},
+      {q:"How many legs does an insect have?",o:["4","6","8","10"],a:1},
+      {q:"What gas do humans breathe in to survive?",o:["CO2","Nitrogen","Oxygen","Helium"],a:2},
+      {q:"What is the center of an atom called?",o:["Electron","Proton","Nucleus","Neutron"],a:2},
+      {q:"What is the closest star to Earth?",o:["Sirius","Proxima Centauri","Betelgeuse","The Sun"],a:3},
+      {q:"What organ pumps blood in humans?",o:["Liver","Kidney","Brain","Heart"],a:3},
+      {q:"What is the chemical symbol for water?",o:["WO","HO2","H2O","W2O"],a:2}
+    ],
+    medium:[
+      {q:"What is Newton's first law about?",o:["Gravity","Inertia","Action-reaction","Energy"],a:1},
+      {q:"What particle has a negative charge?",o:["Proton","Neutron","Electron","Positron"],a:2},
+      {q:"What is the pH of pure water?",o:["6","7","8","9"],a:1},
+      {q:"Which vitamin is produced by sunlight?",o:["A","B12","C","D"],a:3},
+      {q:"What is the most abundant element in the universe?",o:["Helium","Carbon","Oxygen","Hydrogen"],a:3},
+      {q:"What does DNA stand for?",o:["Deoxyribonucleic Acid","Dinitrogen Acid","Direct Nucleic Atom","Dual Nitrogen Acid"],a:0},
+      {q:"Which is NOT a state of matter?",o:["Solid","Plasma","Energy","Gas"],a:2},
+      {q:"How many chromosomes do humans have?",o:["23","44","46","48"],a:2},
+      {q:"What type of energy does a moving object have?",o:["Potential","Chemical","Kinetic","Thermal"],a:2},
+      {q:"What is absolute zero in Celsius?",o:["-173C","-233C","-273C","-373C"],a:2}
+    ],
+    hard:[
+      {q:"What is the half-life of Carbon-14?",o:["1,430 years","5,730 years","10,500 years","2,000 years"],a:1},
+      {q:"What is the Heisenberg Uncertainty Principle about?",o:["Speed of light","Position and momentum","Mass and energy","Charge and spin"],a:1},
+      {q:"What is the Schwarzschild radius related to?",o:["Neutron stars","Black holes","Pulsars","Quasars"],a:1},
+      {q:"Which organelle is responsible for protein synthesis?",o:["Lysosome","Mitochondria","Ribosome","Vacuole"],a:2},
+      {q:"What is the formula for kinetic energy?",o:["mgh","half mv squared","F times d","mc squared"],a:1},
+      {q:"How many neutrons does Carbon-12 have?",o:["4","6","8","12"],a:1},
+      {q:"What phenomenon causes a rainbow?",o:["Reflection only","Refraction only","Diffraction","Refraction and dispersion"],a:3},
+      {q:"Which blood cells fight infection?",o:["Red blood cells","Platelets","White blood cells","Plasma"],a:2},
+      {q:"What is osmosis?",o:["Movement of solute","Movement of water across membrane","Chemical reaction","Cell division"],a:1},
+      {q:"What is the speed of sound in air at 20C in m/s?",o:["240","343","440","540"],a:1}
+    ]
+  },
+  history:{
+    easy:[
+      {q:"Who was the first US President?",o:["Lincoln","Jefferson","Washington","Adams"],a:2},
+      {q:"In which year did the Titanic sink?",o:["1910","1912","1914","1916"],a:1},
+      {q:"Who built the Great Wall of China?",o:["Mongols","Japanese","Chinese","Koreans"],a:2},
+      {q:"What year did World War I begin?",o:["1912","1914","1916","1918"],a:1},
+      {q:"Who discovered America in 1492?",o:["Magellan","Columbus","Vespucci","Da Gama"],a:1},
+      {q:"Which empire built the Colosseum?",o:["Greek","Ottoman","Roman","Byzantine"],a:2},
+      {q:"Who was Napoleon Bonaparte?",o:["Russian tsar","French emperor","British king","Spanish general"],a:1},
+      {q:"In which country did the Renaissance begin?",o:["France","Spain","Germany","Italy"],a:3},
+      {q:"What year did World War II end?",o:["1943","1944","1945","1946"],a:2},
+      {q:"Who was the first man to walk on the moon?",o:["Buzz Aldrin","Yuri Gagarin","Neil Armstrong","Alan Shepard"],a:2}
+    ],
+    medium:[
+      {q:"What year did the Berlin Wall fall?",o:["1987","1988","1989","1990"],a:2},
+      {q:"Which treaty ended World War I?",o:["Treaty of Paris","Treaty of Versailles","Treaty of Vienna","Treaty of Rome"],a:1},
+      {q:"In which year did India gain independence?",o:["1945","1946","1947","1948"],a:2},
+      {q:"Who was the last pharaoh of Egypt?",o:["Nefertiti","Cleopatra","Hatshepsut","Tutankhamun"],a:1},
+      {q:"What was the first satellite launched into space?",o:["Explorer 1","Vostok","Sputnik","Luna 1"],a:2},
+      {q:"Which civilization built Machu Picchu?",o:["Aztec","Maya","Inca","Olmec"],a:2},
+      {q:"Who led the Cuban Revolution?",o:["Che Guevara","Fulgencio Batista","Fidel Castro","Camilo Cienfuegos"],a:2},
+      {q:"What year did the French Revolution begin?",o:["1779","1789","1799","1809"],a:1},
+      {q:"Which country was formerly known as Persia?",o:["Iraq","Afghanistan","Iran","Turkey"],a:2},
+      {q:"Who wrote The Art of War?",o:["Confucius","Sun Tzu","Lao Tzu","Mencius"],a:1}
+    ],
+    hard:[
+      {q:"What battle ended Napoleon's rule?",o:["Battle of Trafalgar","Battle of Austerlitz","Battle of Waterloo","Battle of Leipzig"],a:2},
+      {q:"In what year did the Ottoman Empire end?",o:["1918","1920","1922","1924"],a:2},
+      {q:"Which country did the US buy Alaska from?",o:["Canada","UK","Russia","Denmark"],a:2},
+      {q:"What was the capital of the Byzantine Empire?",o:["Athens","Rome","Alexandria","Constantinople"],a:3},
+      {q:"Who was the first female Prime Minister of the UK?",o:["Queen Victoria","Margaret Thatcher","Theresa May","Elizabeth II"],a:1},
+      {q:"The Magna Carta was signed in which year?",o:["1115","1215","1315","1415"],a:1},
+      {q:"Which dynasty built the Forbidden City?",o:["Tang","Song","Ming","Qing"],a:2},
+      {q:"Who was the first Emperor of China?",o:["Han Wudi","Qin Shi Huang","Tang Taizong","Zhou Wuwang"],a:1},
+      {q:"In which year was the Declaration of Independence signed?",o:["1774","1775","1776","1777"],a:2},
+      {q:"Which ancient wonder was located in Alexandria?",o:["Colossus","Lighthouse","Hanging Gardens","Great Pyramid"],a:1}
+    ]
+  },
+  tech:{
+    easy:[
+      {q:"What does CPU stand for?",o:["Central Processing Unit","Computer Power Unit","Core Processing Utility","Central Power Unit"],a:0},
+      {q:"What does www stand for?",o:["World Wide Web","Wide Web World","Web Wide World","World Web Wide"],a:0},
+      {q:"Which company makes the iPhone?",o:["Samsung","Google","Apple","Microsoft"],a:2},
+      {q:"What does RAM stand for?",o:["Random Access Memory","Read Access Mode","Rapid Application Memory","Read All Memory"],a:0},
+      {q:"What language is used for web styling?",o:["HTML","JavaScript","CSS","Python"],a:2},
+      {q:"What does USB stand for?",o:["Universal Serial Bus","Unified System Board","Universal System Bridge","Unified Serial Block"],a:0},
+      {q:"Which company created the Android OS?",o:["Apple","Microsoft","Google","Samsung"],a:2},
+      {q:"What does AI stand for?",o:["Automated Input","Artificial Intelligence","Advanced Integration","Automated Intelligence"],a:1},
+      {q:"What does GPS stand for?",o:["Global Position System","Global Positioning System","General Position System","Geo-Positioning System"],a:1},
+      {q:"Which of these is a programming language?",o:["HTML","CSS","Python","Photoshop"],a:2}
+    ],
+    medium:[
+      {q:"Which language is used for iOS development?",o:["Java","Kotlin","Swift","Dart"],a:2},
+      {q:"What does HTTP stand for?",o:["HyperText Transfer Protocol","High Tech Transfer Protocol","HyperText Transmission Process","High Transfer Text Protocol"],a:0},
+      {q:"Who founded Microsoft?",o:["Steve Jobs","Elon Musk","Bill Gates","Jeff Bezos"],a:2},
+      {q:"What is the binary representation of 10?",o:["0010","1000","1010","1100"],a:2},
+      {q:"Which company created ChatGPT?",o:["Google","Meta","Anthropic","OpenAI"],a:3},
+      {q:"What does API stand for?",o:["Application Programming Interface","Advanced Program Integration","Automated Program Interface","Application Process Integration"],a:0},
+      {q:"What year was the World Wide Web invented?",o:["1985","1989","1991","1995"],a:1},
+      {q:"What does SSL stand for?",o:["Secure Socket Layer","System Security Link","Safe Socket Link","Secure System Layer"],a:0},
+      {q:"Which data structure uses LIFO?",o:["Queue","Linked List","Stack","Tree"],a:2},
+      {q:"What does OS stand for?",o:["Online System","Operating System","Open Source","Output System"],a:1}
+    ],
+    hard:[
+      {q:"What is the time complexity of binary search?",o:["O(n)","O(log n)","O(n squared)","O(1)"],a:1},
+      {q:"What does ACID stand for in databases?",o:["Atomicity Consistency Isolation Durability","Automated Consistency Integration Durability","Atomic Code Integration Data","Atomicity Code Isolation Data"],a:0},
+      {q:"Which sorting algorithm has the best average time complexity?",o:["Bubble sort","Merge sort","Quick sort","Insertion sort"],a:2},
+      {q:"What is a deadlock in computing?",o:["CPU overheating","System crash","Two processes blocking each other","Memory overflow"],a:2},
+      {q:"What does TCP stand for?",o:["Transfer Control Protocol","Transmission Control Protocol","Trusted Connection Protocol","Total Communication Protocol"],a:1},
+      {q:"What year was the first iPhone released?",o:["2005","2006","2007","2008"],a:2},
+      {q:"What is polymorphism in OOP?",o:["Same name different behavior","Code reuse","Data hiding","Object creation"],a:0},
+      {q:"What does DNS stand for?",o:["Domain Name System","Data Network Service","Direct Name Server","Domain Network Service"],a:0},
+      {q:"Which protocol is used for email sending?",o:["FTP","HTTP","SMTP","POP3"],a:2},
+      {q:"What is a race condition?",o:["Performance benchmark","Two processes accessing shared data simultaneously","Fast CPU operation","Memory race"],a:1}
+    ]
+  },
+  maths:{
+    easy:[
+      {q:"What is 12 x 12?",o:["124","134","144","154"],a:2},
+      {q:"What is the square root of 64?",o:["6","7","8","9"],a:2},
+      {q:"What is 25% of 200?",o:["25","50","75","100"],a:1},
+      {q:"What is 15 + 28?",o:["41","42","43","44"],a:2},
+      {q:"How many degrees are in a right angle?",o:["45","60","90","180"],a:2},
+      {q:"What is 7 x 8?",o:["54","56","58","60"],a:1},
+      {q:"What is 100 divided by 4?",o:["20","25","30","40"],a:1},
+      {q:"What is 3 squared?",o:["6","9","12","15"],a:1},
+      {q:"What is the value of Pi (approx)?",o:["2.14","3.14","4.14","5.14"],a:1},
+      {q:"What is 50% of 80?",o:["30","35","40","45"],a:2}
+    ],
+    medium:[
+      {q:"What is the area of a circle with radius 7? (use Pi = 22/7)",o:["144","154","164","174"],a:1},
+      {q:"If 2x + 5 = 21, what is x?",o:["6","7","8","9"],a:2},
+      {q:"What is the LCM of 12 and 18?",o:["24","36","48","54"],a:1},
+      {q:"What is 2 to the power of 10?",o:["512","1024","2048","256"],a:1},
+      {q:"What is the HCF of 36 and 48?",o:["6","8","10","12"],a:3},
+      {q:"What is the sum of angles in a triangle?",o:["90","120","180","360"],a:2},
+      {q:"What is 15% of 500?",o:["65","70","75","80"],a:2},
+      {q:"What is the perimeter of a square with side 9cm?",o:["27cm","36cm","45cm","54cm"],a:1},
+      {q:"Solve: 5x - 3 = 22. What is x?",o:["4","5","6","7"],a:1},
+      {q:"What is the cube root of 125?",o:["3","4","5","6"],a:2}
+    ],
+    hard:[
+      {q:"What is the derivative of x squared?",o:["x","2x","x+1","2x+1"],a:1},
+      {q:"What is log base 10 of 1000?",o:["2","3","4","10"],a:1},
+      {q:"If sin A = 3/5, what is cos A?",o:["3/4","4/5","4/3","5/4"],a:1},
+      {q:"What is the sum of the first 10 natural numbers?",o:["45","50","55","60"],a:2},
+      {q:"What is the value of 0 factorial?",o:["0","1","undefined","infinity"],a:1},
+      {q:"What is the quadratic formula solution for x in ax2+bx+c=0?",o:["(-b +- sqrt(b2-4ac)) / 2a","(-b +- sqrt(b2+4ac)) / 2a","(b +- sqrt(b2-4ac)) / 2a","(-b +- sqrt(b2-4ac)) / a"],a:0},
+      {q:"What is the integral of 2x dx?",o:["x","x squared","x squared + C","2x squared + C"],a:2},
+      {q:"What is the sum of interior angles of a hexagon?",o:["540","620","720","800"],a:2},
+      {q:"What is the probability of getting heads twice in 2 coin flips?",o:["1/4","1/2","3/4","1"],a:0},
+      {q:"What is the arithmetic mean of 4, 8, 15, 16, 23, 42?",o:["16","18","18 exactly","18 exactly (108/6)"],a:2}
+    ]
+  }
+};
+
+let state={player:'',category:'general',difficulty:'easy',questions:[],current:0,score:0,correct:0,wrong:0,timeTaken:[],timeLeft:15,timer:null,answered:[],timerStart:0};
+let leaderboard=[];
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function selectCat(btn){document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');state.category=btn.dataset.cat;}
+function selectDiff(btn){document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');state.difficulty=btn.dataset.diff;}
+function shuffle(arr){return[...arr].sort(()=>Math.random()-0.5);}
+function getTimeLimit(){return state.difficulty==='easy'?20:state.difficulty==='medium'?15:10;}
+
+function startQuiz(){
+  state.player=document.getElementById('player-name').value.trim()||'Anonymous';
+  const pool=Q[state.category][state.difficulty];
+  state.questions=shuffle(pool).slice(0,10);
+  state.current=0;state.score=0;state.correct=0;state.wrong=0;
+  state.timeTaken=[];state.answered=new Array(10).fill(null);
+  showScreen('screen-quiz');renderQuestion();
+}
+
+function renderQuestion(){
+  const q=state.questions[state.current];
+  const limit=getTimeLimit();
+  document.getElementById('q-counter').textContent='Question '+(state.current+1)+' / 10';
+  document.getElementById('q-category-label').textContent=state.category.charAt(0).toUpperCase()+state.category.slice(1)+' · '+state.difficulty.charAt(0).toUpperCase()+state.difficulty.slice(1);
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('live-score').textContent=state.score;
+  const dots=document.getElementById('progress-dots');
+  dots.innerHTML='';
+  for(let i=0;i<10;i++){const d=document.createElement('div');d.className='dot'+(i===state.current?' current':state.answered[i]===true?' correct':state.answered[i]===false?' wrong':'');dots.appendChild(d);}
+  const opts=document.getElementById('options');
+  opts.innerHTML='';
+  q.o.forEach((opt,i)=>{const b=document.createElement('button');b.className='option-btn';b.textContent=opt;b.onclick=()=>selectAnswer(i);opts.appendChild(b);});
+  startTimer(limit);
+}
+
+function startTimer(limit){
+  clearInterval(state.timer);state.timeLeft=limit;state.timerStart=Date.now();updateTimerUI(limit,limit);
+  state.timer=setInterval(()=>{state.timeLeft--;updateTimerUI(state.timeLeft,limit);if(state.timeLeft<=0){clearInterval(state.timer);autoFail();}},1000);
+}
+
+function updateTimerUI(left,limit){
+  document.getElementById('timer-num').textContent=left;
+  const bar=document.getElementById('timer-bar');
+  bar.style.width=Math.max(0,(left/limit)*100)+'%';
+  bar.style.background=left>limit*0.5?'#534AB7':left>limit*0.25?'#BA7517':'#E24B4A';
+}
+
+function autoFail(){
+  state.wrong++;state.answered[state.current]=false;state.timeTaken.push(getTimeLimit());
+  const q=state.questions[state.current];
+  document.querySelectorAll('.option-btn').forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('correct');});
+  setTimeout(()=>nextQuestion(),1400);
+}
+
+function selectAnswer(idx){
+  clearInterval(state.timer);
+  const q=state.questions[state.current];
+  const elapsed=Math.round((Date.now()-state.timerStart)/1000);
+  state.timeTaken.push(elapsed);
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  if(idx===q.a){
+    document.querySelectorAll('.option-btn')[idx].classList.add('correct');
+    state.answered[state.current]=true;
+    const pts=state.difficulty==='easy'?10:state.difficulty==='medium'?20:30;
+    state.score+=pts+Math.max(1,state.timeLeft);state.correct++;
+  } else {
+    document.querySelectorAll('.option-btn')[idx].classList.add('wrong');
+    document.querySelectorAll('.option-btn')[q.a].classList.add('correct');
+    state.answered[state.current]=false;state.wrong++;
+  }
+  document.getElementById('live-score').textContent=state.score;
+  setTimeout(()=>nextQuestion(),1400);
+}
+
+function nextQuestion(){state.current++;if(state.current>=10)endQuiz();else renderQuestion();}
+
+function endQuiz(){
+  clearInterval(state.timer);
+  const avg=state.timeTaken.length?Math.round(state.timeTaken.reduce((a,b)=>a+b,0)/state.timeTaken.length):0;
+  document.getElementById('final-score').textContent=state.score;
+  document.getElementById('final-sub').textContent='points · '+state.category+' · '+state.difficulty;
+  document.getElementById('res-correct').textContent=state.correct;
+  document.getElementById('res-wrong').textContent=state.wrong;
+  document.getElementById('res-time').textContent=avg+'s';
+  const pct=Math.round((state.correct/10)*100);
+  const badge=document.getElementById('perf-badge');
+  if(pct===100)badge.innerHTML='<span class="perf-badge badge-perfect">🏆 Perfect Score!</span>';
+  else if(pct>=80)badge.innerHTML='<span class="perf-badge badge-excellent">🌟 Excellent!</span>';
+  else if(pct>=60)badge.innerHTML='<span class="perf-badge badge-good">👍 Good Job!</span>';
+  else badge.innerHTML='<span class="perf-badge badge-practice">💪 Keep Practising!</span>';
+  leaderboard.push({name:state.player,score:state.score,correct:state.correct,category:state.category,difficulty:state.difficulty,time:avg,date:new Date().toLocaleDateString()});
+  leaderboard.sort((a,b)=>b.score-a.score);
+  showScreen('screen-result');
+}
+
+function quitQuiz(){clearInterval(state.timer);showScreen('screen-home');}
+function showLeaderboard(){renderLB('all');showScreen('screen-leaderboard');}
+function filterLB(btn){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderLB(btn.dataset.f);}
+
+function renderLB(filter){
+  const data=filter==='all'?leaderboard:leaderboard.filter(e=>e.category===filter);
+  const el=document.getElementById('lb-content');
+  if(!data.length){el.innerHTML='<div class="empty-lb"><span class="big">🏆</span>No scores yet! Play a quiz to get on the board.</div>';return;}
+  const medals=['🥇','🥈','🥉'];
+  const rows=data.slice(0,10).map((e,i)=>`<tr><td style="width:40px" class="${i<3?'rank-medal':'rank-num'}">${i<3?medals[i]:i+1}</td><td><div class="lb-name">${e.name}</div><div class="lb-meta">${e.category} · ${e.difficulty} · ${e.date}</div></td><td><div class="lb-pts">${e.score} pts</div><div class="lb-correct">${e.correct}/10 · avg ${e.time}s</div></td></tr>`).join('');
+  el.innerHTML=`<table class="lb-table"><thead><tr><th style="width:40px">#</th><th>Player</th><th style="text-align:right">Score</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function clearLB(){if(confirm('Clear all leaderboard scores?')){leaderboard=[];renderLB('all');}}
+</script>
+</body>
+</html>
